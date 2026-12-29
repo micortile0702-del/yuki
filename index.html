@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ゆき予報">
+<meta name="theme-color" content="#ffe6c2">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>にいがた ゆき予報</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<style>
+:root{--bg:#ffe6c2;--card:#fff;--fg:#4a2a12;--sub:#7a5232;--line:#f0d2a8;--acc:#a8480c;
+--l1:#fff;--l2:#ffd36e;--l3:#f08a4b;--l4:#c4452f;--on:#3d1f08}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:500 15px/1.6 "Zen Maru Gothic",system-ui,"Hiragino Sans","Yu Gothic UI",Meiryo,sans-serif}
+main{max-width:1180px;margin:auto;padding:16px}
+h1{font-size:1.4rem;margin:0}h2{font-size:1.05rem;margin:24px 0 8px}
+.sub{color:var(--sub);font-size:.85rem}
+a{color:var(--acc)}
+button,select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 12px;cursor:pointer}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0}
+.wrap{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:center;white-space:nowrap}
+th{font-size:.8rem;color:var(--sub)}
+td:first-child,th:first-child{text-align:left;position:sticky;left:0;background:var(--card)}
+tr.pt{cursor:pointer}
+tr.area td{font-weight:700;font-size:.85rem;background:var(--bg)}
+td.l2{background:var(--l2)}td.l3{background:var(--l3);color:var(--on)}td.l4{background:var(--l4);color:var(--on)}
+.name{background:none;border:0;padding:0;color:var(--acc);text-decoration:underline}
+#detail{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px}
+#detail svg{display:block;min-width:620px;width:100%}
+.err{color:#c0392b}
+#map{height:min(75vh,640px);border:1px solid var(--line);border-radius:10px;z-index:0}
+.tabs button[aria-pressed=true]{background:var(--acc);color:var(--card);border-color:var(--acc)}
+.pin{width:0!important;height:0!important}
+.pin button{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;padding:1px 5px;line-height:1.25;border:1px solid #456;border-radius:6px;background:#fff;color:#10202e;text-align:center;font-weight:700;font-size:13px}
+.pin small{display:block;font-weight:400;font-size:10px}
+.pin .l2{background:#ffd36e}.pin .l3{background:#f08a4b}.pin .l4{background:#c4452f}
+.key{display:flex;gap:4px 10px;flex-wrap:wrap;font-size:.8rem;margin:6px 0}
+.key i{display:inline-block;width:12px;height:12px;border:1px solid #456;margin-right:3px;vertical-align:-1px}
+header{display:flex;align-items:center;gap:12px}
+header h1{font-size:1.55rem;font-weight:900;line-height:1.3}
+h2{font-weight:900}
+button,select{border-radius:999px;min-height:44px}
+.name{min-height:0}
+.tabs button{border:0;font-weight:700;padding:8px 20px}
+.wrap,#detail{border:0;border-radius:24px}
+.top{display:flex;flex-wrap:wrap;gap:18px}
+.mapbox{flex:999 1 560px;min-width:0;background:#fbd29a;border-radius:32px;padding:8px}
+#map{border:0;border-radius:26px;height:min(75vh,680px)}
+
+aside{flex:1 1 300px;display:flex;flex-direction:column;gap:14px}
+.spot{background:var(--card);border-radius:28px;padding:18px 24px}
+.spot strong{display:block}
+.spot .num{font-size:3.4rem;font-weight:900;line-height:1.15;color:var(--acc)}
+.spot .num small{font-size:1.2rem}
+.spot .msg{background:#ffedd9;border-radius:16px;padding:8px 14px;font-weight:700}
+.links{display:flex;flex-wrap:wrap;gap:10px}
+.links a{flex:1;min-width:130px;background:var(--card);border-radius:20px;padding:12px;text-align:center;font-weight:700}
+.pin button{min-height:0;border-radius:999px;border:2px solid #e3a35c;padding:2px 10px;font-family:inherit}
+.pin .l4{color:#fff}td.l4{color:#fff}
+#spots{display:flex;flex-direction:column;gap:14px}
+@media(min-width:900px){
+  .top{flex-wrap:nowrap;align-items:flex-start}
+  .mapbox{flex:1 1 0}
+  aside{flex:0 0 310px}
+}
+@media(max-width:899px){
+  .mapbox{flex-basis:100%}
+  #spots{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+}
+@media(max-width:700px){
+  main{padding:10px}
+  header h1{font-size:1.3rem}
+  .bar{margin:8px 0}
+  .tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:6px}
+  .tabs button{flex:0 0 auto;padding:8px 14px}
+  .mapbox{padding:5px;border-radius:22px}
+  #map{height:62vh;height:62svh;min-height:380px;border-radius:18px}
+  .spot{padding:12px 14px;border-radius:20px}
+  .spot .num{font-size:2.3rem}
+  .spot .msg{font-size:.82rem;padding:6px 10px}
+  .pin button{padding:1px 7px;font-size:12px}
+  .pin small{font-size:9px}
+  th,td{padding:8px 3px;font-size:.78rem}
+  .key{font-size:.75rem}
+}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div><h1>にいがた ゆき予報</h1></div>
+</header>
+<div class="bar tabs" id="tabs"></div>
+<div class="bar">
+  <button id="view">新潟〜三条を拡大</button>
+  <button id="reload">最新に更新</button>
+  <span class="sub" id="stamp"></span>
+</div>
+<div class="sub" id="maphelp"></div>
+<div class="top">
+  <div class="mapbox"><div id="map"></div></div>
+  <aside>
+    <div id="spots"></div>
+    <div class="spot key"><span><i style="background:#fff"></i>0〜4</span><span><i style="background:#ffd36e"></i>5〜14</span><span><i style="background:#f08a4b"></i>15〜29</span><span><i style="background:#c4452f"></i>30cm以上</span></div>
+    <nav class="links">
+      <a href="https://www.jma.go.jp/bosai/snow/" target="_blank" rel="noopener">今後の雪</a>
+      <a href="https://www.jma.go.jp/bosai/warning/#area_type=offices&amp;area_code=150000" target="_blank" rel="noopener">警報・注意報</a>
+    </nav>
+  </aside>
+</div>
+
+<div class="bar"><label>一覧の地域 <select id="area"><option value="">すべて</option><option>下越</option><option>中越</option><option>上越</option><option>佐渡</option></select></label></div>
+<h2>一覧表：降雪量の予想（cm）</h2>
+<div class="sub">「3〜8」は、少なめ（気温0℃未満の降水だけを雪と数える）〜多め（1.5℃以下も雪と数える）の幅です。地点名を押すと時間ごとのグラフが出ます。</div>
+<div id="fmsg" role="status">読み込み中…</div>
+<div class="wrap"><table id="ftable"></table></div>
+
+<h2 id="dtitle">時間ごとの予想</h2>
+<div id="detail" class="wrap"><span class="sub">上の表で地点を選んでください。</span></div>
+
+<h2>いまの積雪（アメダス観測値・cm）</h2>
+<div id="omsg" role="status">読み込み中…</div>
+<div class="wrap"><table id="otable"></table></div>
+
+<p><a href="https://www.pref.niigata.lg.jp/site/chiikiseisaku/" target="_blank" rel="noopener">新潟県 地域政策課</a></p>
+<p class="sub">予報：<a href="https://open-meteo.com/" target="_blank" rel="noopener">Weather data by Open-Meteo.com</a>（CC BY 4.0、気象庁の数値予報モデルを使用）。降雪量は降水量と気温から計算した目安で、気象庁が発表する降雪量予想とは異なります。大雪のときは必ず気象庁の発表を確認してください。<br>観測値：気象庁ホームページのアメダスデータ。</p>
+</main>
+<script>
+// 予報地点 [地域, 名前, 緯度, 経度]  ※行を足せば地点を追加できます
+const P=[
+["下越","村上",38.224,139.480],["下越","関川",38.089,139.565],["下越","新発田",37.951,139.327],["下越","新潟中心部",37.916,139.036],["下越","内野",37.857,138.930],["下越","亀田",37.868,139.108],["下越","豊栄",37.918,139.222],["下越","白根",37.766,139.019],["下越","新津",37.799,139.123],["下越","五泉",37.744,139.183],["下越","阿賀町 津川",37.675,139.460],["下越","巻",37.761,138.887],
+["中越","三条",37.637,138.962],["中越","燕",37.673,138.882],["中越","加茂",37.666,139.040],["中越","弥彦",37.691,138.826],["中越","長岡",37.446,138.851],["中越","栃尾",37.474,138.993],["中越","小千谷",37.314,138.795],["中越","柏崎",37.372,138.559],["中越","魚沼 小出",37.230,138.961],["中越","魚沼 入広瀬",37.347,139.070],["中越","南魚沼 六日町",37.065,138.876],["中越","湯沢",36.934,138.817],["中越","十日町",37.127,138.756],["中越","津南",37.014,138.653],
+["上越","高田",37.106,138.246],["上越","直江津",37.171,138.243],["上越","安塚",37.114,138.455],["上越","妙高 新井",37.025,138.254],["上越","妙高 関山",36.932,138.225],["上越","能生",37.095,138.001],["上越","糸魚川",37.037,137.862],
+["佐渡","両津",38.082,138.437],["佐渡","相川",38.028,138.240],["佐渡","羽茂",37.840,138.318]];
+
+const $=id=>document.getElementById(id);
+const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
+let data=null,selected=null;
+
+async function get(url,type="json"){
+  const c=new AbortController(),t=setTimeout(()=>c.abort(),20000);
+  try{const r=await fetch(url,{signal:c.signal,cache:"no-store"});if(!r.ok)throw new Error("HTTP "+r.status);return await r[type]()}
+  finally{clearTimeout(t)}
+}
+const jstDate=ms=>new Date(ms+9*3600e3).toISOString().slice(0,10);
+const toMs=s=>Date.parse(s+":00+09:00");
+const label=d=>{const x=new Date(d+"T00:00:00Z");return (x.getUTCMonth()+1)+"/"+x.getUTCDate()+"("+"日月火水木金土"[x.getUTCDay()]+")"};
+
+// 各時刻の値は「直前1時間」の量
+function hours(h){
+  return h.time.map((t,i)=>{
+    const s=h.snowfall[i],p=h.precipitation[i],T=h.temperature_2m[i];
+    const ok=s!=null&&p!=null&&T!=null;
+    return {ms:toMs(t),T,ok,lo:ok?s:0,hi:ok?Math.max(s,T<=1.5?p*0.7:0):0};
+  });
+}
+// 期間(from, to]の合計。データが欠けていれば null
+function sum(hs,from,to){
+  const r=hs.filter(x=>x.ms>from&&x.ms<=to);
+  if(r.length<Math.round((to-from)/3600e3)||r.some(x=>!x.ok))return null;
+  return {lo:r.reduce((a,x)=>a+x.lo,0),hi:r.reduce((a,x)=>a+x.hi,0)};
+}
+const level=v=>v>=30?"l4":v>=15?"l3":v>=5?"l2":"";
+function cell(v){
+  if(!v)return el("td","－");
+  const lo=Math.round(v.lo),hi=Math.round(v.hi);
+  const c=level(hi);
+  return el("td",lo===hi?String(hi):lo+"〜"+hi,c);
+}
+// ---- 地図 ----
+let map=null,layer,mode=0,obs=[];
+const narrow=()=>window.matchMedia("(max-width:700px)").matches;
+// 重なるときは先に書いた地点を優先して表示する
+const PRIORITY=["三条","新潟中心部","燕","加茂","新津","五泉","白根","巻","亀田","豊栄","内野","弥彦","長岡","高田","湯沢","十日町","村上","両津","糸魚川","柏崎","阿賀町 津川","魚沼 小出","津南","妙高 関山","相川","新発田"];
+const LOCAL=[[37.62,138.83],[37.93,139.23]],PREF=[[36.75,137.75],[38.45,139.85]];
+let whole=true;
+function fit(){map.fitBounds(whole?PREF:LOCAL,{padding:[20,20],animate:false})}
+$("view").onclick=()=>{whole=!whole;$("view").textContent=whole?"新潟〜三条を拡大":"県全体に戻る";if(map)fit()};
+if(window.L){
+  map=L.map("map",{zoomSnap:0.25});
+  fit();
+  // 背景地図：サイクリングマップ
+  L.tileLayer("https://{s}.tile-cyclosm.openstreetmap.fr/cyclosm/{z}/{x}/{y}.png",{subdomains:"abc",maxZoom:18,minZoom:6,
+    attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> | <a href="https://www.cyclosm.org/" target="_blank" rel="noopener">CyclOSM</a> | OSM France'}).addTo(map);
+  layer=L.layerGroup().addTo(map);
+  map.on("zoomend resize",drawMap);
+  let width=innerWidth;
+  addEventListener("resize",()=>{if(innerWidth!==width){width=innerWidth;map.invalidateSize();fit()}});
+}else{$("map").textContent="地図を読み込めませんでした。下の一覧表をご覧ください。"}
+
+// 最初のボタンは「朝7時まで」。午前5時より前は今朝、それ以降は翌朝の7時
+function morning(t=Date.now()){
+  const early=new Date(t+9*3600e3).getUTCHours()<5;
+  return {name:early?"今朝7時まで":"明日朝7時まで",to:toMs(jstDate(t+(early?0:86400e3))+"T07:00")};
+}
+// ボタンごとの集計期間（0:朝7時まで、1〜4:1日単位）
+function period(m){
+  if(m===0)return [Math.floor(Date.now()/3600e3)*3600e3,morning().to];
+  const from=toMs(jstDate(Date.now()+(m-1)*86400e3)+"T00:00");
+  return [from,from+86400e3];
+}
+function tabs(){
+  const names=[morning().name,"今日","明日","あさって","3日後","いまの積雪"];
+  $("tabs").replaceChildren(...names.map((n,i)=>{
+    const b=el("button",n);b.setAttribute("aria-pressed",i===mode);
+    b.onclick=()=>{mode=i;tabs();drawMap()};return b}));
+}
+function points(){
+  if(mode===5){
+    return obs.map(o=>({n:o.n,lat:o.lat,lon:o.lon,text:String(o.s),v:o.s,rank:-o.s}));
+  }
+  if(!data)return [];
+  return P.map(([a,n,lat,lon],i)=>{
+    const v=sum(data[i],...period(mode)),r=PRIORITY.indexOf(n);
+    const lo=v&&Math.round(v.lo),hi=v&&Math.round(v.hi);
+    return {n,lat,lon,i,v:v?hi:0,text:v?(lo===hi?String(hi):lo+"〜"+hi):"－",rank:r<0?99:r};
+  }).filter(Boolean);
+}
+const message=v=>v>=30?"大雪になりそう。早めの雪かきの準備を。":v>=15?"雪かきが必要になりそう。":v>=5?"積もりそう。時間に余裕を。":v>=1?"うっすら積もるかも。足元に注意。":"雪の心配は少なそうです。";
+function spots(){
+  const m=mode===5?0:mode,names=[morning().name,"今日","明日","あさって","3日後"];
+  $("spots").replaceChildren(...["巻","燕"].map(n=>{
+    const i=P.findIndex(p=>p[1]===n),v=data&&sum(data[i],...period(m));
+    const box=el("section",null,"spot"),num=el("div",null,"num");
+    let t="－";
+    if(v){const lo=Math.round(v.lo),hi=Math.round(v.hi);t=lo===hi?String(hi):lo+"〜"+hi}
+    num.append(t,el("small","cm"));
+    box.append(el("strong",n),el("span",names[m]+"に降る雪","sub"),num,el("div",v?message(Math.round(v.hi)):"データがありません。","msg"));
+    return box}));
+}
+function drawMap(){
+  spots();
+  if(!map)return;
+  layer.clearLayers();
+  const used=[];let hidden=0;
+  points().sort((a,b)=>a.rank-b.rank).forEach(q=>{
+    const c=map.latLngToContainerPoint([q.lat,q.lon]);
+    if(used.some(u=>Math.abs(u.x-c.x)<(narrow()?44:52)&&Math.abs(u.y-c.y)<(narrow()?31:36))){hidden++;return}
+    used.push(c);
+    const b=el("button",q.text,level(q.v));b.type="button";b.append(el("small",q.n));
+    if(q.i!=null)b.onclick=()=>{selected=q.i;chart();$("dtitle").scrollIntoView({behavior:"smooth"})};
+    L.marker([q.lat,q.lon],{icon:L.divIcon({className:"pin",html:b}),keyboard:false}).addTo(layer);
+  });
+  const help=mode===5?"アメダスで観測した積雪の深さです（予想ではありません）。":"降る雪の量の予想です（積もっている深さではありません）。地点を押すと時間ごとのグラフが出ます。";
+  $("maphelp").textContent=help+(hidden?" 地図を拡大すると残り"+hidden+"地点も表示されます。":"")+((mode===5?!obs.length:!data)?" データがまだありません。":"");
+}
+
+function render(){
+  tabs();
+  drawMap();
+  if(!data)return;
+  const days=[0,1,2,3].map(i=>jstDate(Date.now()+i*86400e3));
+  const tb=$("ftable");tb.replaceChildren();
+  const head=el("tr");["地点",morning().name,...days.map(label)].forEach(t=>head.append(el("th",t)));tb.append(head);
+  let area="";
+  P.forEach(([a,n],i)=>{
+    if($("area").value&&$("area").value!==a)return;
+    if(a!==area){area=a;const r=el("tr",null,"area"),td=el("td",a);td.colSpan=6;r.append(td);tb.append(r)}
+    const tr=el("tr",null,"pt"),td=el("td"),b=el("button",n,"name");
+    td.append(b);tr.append(td,cell(sum(data[i],...period(0))));
+    days.forEach(d=>{const s=toMs(d+"T00:00");tr.append(cell(sum(data[i],s,s+86400e3)))});
+    tr.onclick=()=>{selected=i;chart();$("dtitle").scrollIntoView({behavior:"smooth"})};
+    tb.append(tr);
+  });
+  chart();
+}
+function chart(){
+  if(selected==null||!data)return;
+  const now=Date.now(),hs=data[selected].filter(x=>x.ms>now).slice(0,72),bins=[];
+  for(let i=0;i+3<=hs.length;i+=3){
+    const g=hs.slice(i,i+3),ok=g.every(x=>x.ok);
+    bins.push({ms:g[0].ms-3600e3,ok,lo:g.reduce((a,x)=>a+x.lo,0),hi:g.reduce((a,x)=>a+x.hi,0),T:ok?g[2].T:null});
+  }
+  $("dtitle").textContent=P[selected][1]+"：3時間ごとの降雪量と気温";
+  const max=Math.max(5,...bins.map(b=>b.hi)),W=720,H=210,w=(W-40)/bins.length;
+  const ns="http://www.w3.org/2000/svg",svg=document.createElementNS(ns,"svg");
+  svg.setAttribute("viewBox",`0 0 ${W} ${H}`);
+  const add=(tag,at,text)=>{const e=document.createElementNS(ns,tag);for(const k in at)e.setAttribute(k,at[k]);if(text!=null)e.textContent=text;svg.append(e)};
+  const t=(x,y,s,extra)=>add("text",{x,y,"font-size":10,fill:"var(--sub)","text-anchor":"middle",...extra},s);
+  t(2,14,"cm",{"text-anchor":"start"});t(2,30,max.toFixed(0),{"text-anchor":"start"});
+  add("line",{x1:34,x2:W,y1:150,y2:150,stroke:"var(--line)"});
+  bins.forEach((b,i)=>{
+    const x=36+i*w,y=v=>150-v/max*120,d=new Date(b.ms+9*3600e3),h=d.getUTCHours();
+    if(b.ok){
+      add("rect",{x,y:y(b.hi),width:w-2,height:150-y(b.hi),fill:"var(--l3)",opacity:.5});
+      add("rect",{x,y:y(b.lo),width:w-2,height:150-y(b.lo),fill:"var(--acc)"});
+    }else t(x+w/2,145,"－");
+    if(i%2===0){t(x+w/2,164,h+"時");if(b.ok)t(x+w/2,196,Math.round(b.T)+"℃")}
+    if(h<3||i===0)t(x,180,(d.getUTCMonth()+1)+"/"+d.getUTCDate(),{"text-anchor":"start"});
+  });
+  const note=el("div","濃い色：少なめの値／薄い色：多めの値","sub");
+  $("detail").replaceChildren(svg,note);
+}
+
+async function forecast(){
+  $("fmsg").textContent="読み込み中…";$("fmsg").className="";
+  const q=new URLSearchParams({latitude:P.map(p=>p[2]),longitude:P.map(p=>p[3]),
+    hourly:"snowfall,precipitation,temperature_2m",models:"jma_seamless",timezone:"Asia/Tokyo",forecast_days:"5"});
+  try{
+    const j=await get("https://api.open-meteo.com/v1/forecast?"+q);
+    if(!Array.isArray(j)||j.length!==P.length)throw new Error("データの形式が想定と違います");
+    data=j.map(x=>hours(x.hourly));render();
+    $("fmsg").textContent="";
+    $("stamp").textContent="取得："+new Date().toLocaleString("ja-JP",{timeZone:"Asia/Tokyo",month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"});
+  }catch(e){
+    $("fmsg").textContent="予報を取得できませんでした（"+e.message+"）。"+(data?"表は前回取得した内容です。":"時間をおいて更新してください。");
+    $("fmsg").className="err";
+  }
+}
+async function observed(){
+  const base="https://www.jma.go.jp/bosai/amedas/";
+  try{
+    const latest=(await get(base+"data/latest_time.txt","text")).trim();
+    const ms=Date.parse(latest);
+    // 積雪は毎時の値を使う
+    const d=new Date(Math.floor(ms/3600e3)*3600e3+9*3600e3);
+    const key=d.toISOString().replace(/\D/g,"").slice(0,10)+"0000";
+    const [tbl,map]=await Promise.all([get(base+"const/amedastable.json"),get(base+"data/map/"+key+".json")]);
+    const val=a=>a&&a[0]!=null&&(a[1]===0||a[1]===1)?a[0]:null;
+    const rows=Object.keys(map).filter(c=>c.startsWith("54")&&tbl[c]&&val(map[c].snow)!=null)
+      .map(c=>({n:tbl[c].kjName,lat:tbl[c].lat&&tbl[c].lat[0]+tbl[c].lat[1]/60,lon:tbl[c].lon&&tbl[c].lon[0]+tbl[c].lon[1]/60,s:val(map[c].snow),h:val(map[c].snow24h)})).sort((a,b)=>b.s-a.s);
+    obs=rows.filter(r=>r.lat&&r.lon);drawMap();
+    const tb=$("otable");tb.replaceChildren();
+    if(!rows.length){$("omsg").textContent="積雪の観測値がありません。";return}
+    const head=el("tr");["観測所","積雪の深さ","24時間降雪量"].forEach(t=>head.append(el("th",t)));tb.append(head);
+    rows.forEach(r=>{const tr=el("tr");tr.append(el("td",r.n),el("td",String(r.s)),el("td",r.h==null?"－":String(r.h)));tb.append(tr)});
+    $("omsg").textContent=(d.getUTCMonth()+1)+"月"+d.getUTCDate()+"日 "+d.getUTCHours()+"時の観測";$("omsg").className="sub";
+  }catch(e){
+    obs=[];drawMap();
+    $("otable").replaceChildren();
+    $("omsg").textContent="観測値を取得できませんでした（"+e.message+"）。下の気象庁「今後の雪」で確認してください。";$("omsg").className="err";
+  }
+}
+const load=()=>{forecast();observed()};
+$("reload").onclick=load;
+let last=Date.now();
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now()-last>15*60e3){last=Date.now();load()}});$("area").onchange=render;
+tabs();drawMap();load();
+</script>
+</body>
+</html>
