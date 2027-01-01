@@ -77,8 +77,8 @@ aside{flex:1 1 300px;display:flex;flex-direction:column;gap:14px}
   main{padding:10px}
   header h1{font-size:1.3rem}
   .bar{margin:8px 0}
-  .tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:6px}
-  .tabs button{flex:0 0 auto;padding:8px 14px}
+  .tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  .tabs button{padding:8px 2px;font-size:.85rem;white-space:nowrap}
   .mapbox{padding:5px;border-radius:22px}
   #map{height:62vh;height:62svh;min-height:380px;border-radius:18px}
   .spot{padding:12px 14px;border-radius:20px}
@@ -90,6 +90,19 @@ aside{flex:1 1 300px;display:flex;flex-direction:column;gap:14px}
   .key{font-size:.75rem}
 }
 body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+/* ボタンの色分け：朝7時まで／日付／積雪／地図操作 */
+.tabs button:nth-child(1){--t:#ffd0ae;--on:#a8480c}
+.tabs button:nth-child(n+2):nth-child(-n+5){--t:#fff0b8;--on:#856000}
+.tabs button:nth-child(6){--t:#cfe8f8;--on:#1f6f9f}
+.tabs button{background:var(--t)}
+.tabs button[aria-pressed=true]{background:var(--on);color:#fff}
+#view,#reload{background:#dfeccc;border-color:transparent}
+@media(max-width:700px){
+  .tabs{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .tabs button:nth-child(1){grid-column:span 3;order:1}
+  .tabs button:nth-child(6){order:2;font-size:.72rem;padding:4px 0}
+  .tabs button:nth-child(n+2):nth-child(-n+5){order:3}
+}
 </style>
 </head>
 <body>
